@@ -35,10 +35,9 @@ const Pointer = ({ name, yOffset }: { name: string; yOffset: number; }) => {
 };
 
 // The arrow connecting two nodes or a node to NULL
-const LinkArrow = ({ fromId, toId }: { fromId: string; toId: string | null; }) => {
+const LinkArrow = () => {
   return (
     <motion.div 
-      layoutId={`arrow-from-${fromId}-to-${toId}`} 
       className="flex items-center"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -68,20 +67,20 @@ export function LinkedListVisualizer({ stepData }: LinkedListVisualizerProps) {
   // Create a stable mapping from node value to a unique ID for framer-motion
   const nodeIdMap = React.useMemo(() => {
     const map = new Map<string | number, string>();
-    listState.forEach((node) => {
-      map.set(node.value, `node-${node.value}`);
+    initialListStateForLayout.forEach((node) => {
+      if (node) map.set(node.value, `node-${node.value}`);
     });
+    map.set('NULL', 'node-null');
     return map;
-  }, []); // Only compute once
+  }, []); 
 
-  // Get the layout ID for a node at a given index
-  const getNodeId = (index: number | undefined | null) => {
-    if (index === undefined || index === null) return "node-null";
-    const node = listState[index];
-    return node ? nodeIdMap.get(node.value) : "node-null";
-  }
+  const initialListStateForLayout = [
+      { value: 'A', next: 1 },
+      { value: 'B', next: 2 },
+      { value: 'C', next: 3 },
+      { value: 'D', next: null },
+  ];
 
-  // Get all pointers for a specific node index
   const getPointersForIndex = (index: number | null) => {
     const pointers = [];
     if (highlights.head === index) pointers.push({ name: 'head', y: -50 });
@@ -90,6 +89,11 @@ export function LinkedListVisualizer({ stepData }: LinkedListVisualizerProps) {
     if (highlights.next === index) pointers.push({ name: 'next', y: 60 });
     return pointers;
   };
+  
+  const reversedListState = [...listState].reverse();
+  const isReversed = highlights.head !== 0;
+
+  const displayList = isReversed ? reversedListState : listState;
 
   return (
     <div className="w-full h-full flex flex-col justify-center items-center overflow-x-auto py-8">
@@ -99,9 +103,10 @@ export function LinkedListVisualizer({ stepData }: LinkedListVisualizerProps) {
 
       <div className="relative w-full flex justify-center items-center min-h-[150px]">
         <AnimatePresence>
-          {listState.map((node, index) => {
+          {displayList.map((node, i) => {
+            const originalIndex = listState.findIndex(n => n.value === node.value);
             const nodeId = nodeIdMap.get(node.value)!;
-            const pointers = getPointersForIndex(index);
+            const pointers = getPointersForIndex(originalIndex);
             
             return (
               <motion.div
@@ -114,19 +119,20 @@ export function LinkedListVisualizer({ stepData }: LinkedListVisualizerProps) {
                 className="flex items-center"
               >
                 {/* Node Box */}
-                <div className={`relative w-20 h-20 rounded-md border-2 flex items-center justify-center text-xl font-bold transition-colors duration-300 ${getNodeClasses(index)}`}>
+                <div className={`relative w-20 h-20 rounded-md border-2 flex items-center justify-center text-xl font-bold transition-colors duration-300 ${getNodeClasses(originalIndex)}`}>
                   {/* Pointers associated with this node */}
                   <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full flex justify-center">
                      {pointers.filter(p => p.y < 0).map(p => <Pointer key={p.name} name={p.name} yOffset={p.y} />)}
                   </div>
                    <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full flex justify-center">
-                     {getPointersForIndex(index).filter(p => p.y > 0).map(p => <Pointer key={p.name} name={p.name} yOffset={p.y} />)}
+                     {pointers.filter(p => p.y > 0).map(p => <Pointer key={p.name} name={p.name} yOffset={p.y} />)}
                   </div>
                   <span>{node.value}</span>
                 </div>
                 
                 {/* Arrow to next node */}
-                <LinkArrow fromId={nodeId} toId={getNodeId(node.next)} />
+                {(isReversed ? i > 0 : i < displayList.length - 1) && <LinkArrow />}
+
               </motion.div>
             );
           })}
