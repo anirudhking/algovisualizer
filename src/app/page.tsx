@@ -12,6 +12,8 @@ import { CodeDisplay } from '@/components/code-display';
 import { ControlPanel } from '@/components/control-panel';
 import { AlgoVisualizerContainer } from '@/components/algo-visualizer-container';
 import { Logo } from '@/components/logo';
+import Link from 'next/link';
+import { BookOpen } from 'lucide-react';
 
 const ALGORITHM_NAMES = [
   'Bubble Sort',
@@ -173,6 +175,12 @@ export default function Home() {
             <Logo />
             <h1 className="text-3xl font-bold font-headline text-primary">AlgoView</h1>
           </div>
+          <Link href="/blog" passHref>
+             <Button variant="outline">
+                <BookOpen className="mr-2 h-4 w-4" />
+                About this App
+            </Button>
+          </Link>
         </header>
 
         <Card className="mb-8 shadow-lg">
