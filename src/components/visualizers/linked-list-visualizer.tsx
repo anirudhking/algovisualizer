@@ -63,6 +63,13 @@ export function LinkedListVisualizer({ stepData }: LinkedListVisualizerProps) {
   if (!listState) {
     return <div>No list data for this step.</div>;
   }
+
+  const initialListStateForLayout = [
+      { value: 'A', next: 1 },
+      { value: 'B', next: 2 },
+      { value: 'C', next: 3 },
+      { value: 'D', next: null },
+  ];
   
   // Create a stable mapping from node value to a unique ID for framer-motion
   const nodeIdMap = React.useMemo(() => {
@@ -74,12 +81,6 @@ export function LinkedListVisualizer({ stepData }: LinkedListVisualizerProps) {
     return map;
   }, []); 
 
-  const initialListStateForLayout = [
-      { value: 'A', next: 1 },
-      { value: 'B', next: 2 },
-      { value: 'C', next: 3 },
-      { value: 'D', next: null },
-  ];
 
   const getPointersForIndex = (index: number | null) => {
     const pointers = [];
