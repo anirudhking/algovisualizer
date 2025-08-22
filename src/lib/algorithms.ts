@@ -1,4 +1,4 @@
-import type { Algorithms, Algorithm, Step } from './types';
+import type { Algorithm, Step } from './types';
 
 const ALGORITHMS_METADATA: Omit<Algorithm, 'steps'>[] = [
   {
@@ -43,7 +43,7 @@ const ALGORITHMS_METADATA: Omit<Algorithm, 'steps'>[] = [
    {
     name: 'Insertion Sort',
     topic: 'Sorting',
-    description: 'Builds the final sorted array one item at a time. It is much less efficient on large lists than more advanced algorithms such as quicksort, heapsort, or merge sort.',
+    description: 'Builds the final sorted array one item at a time. It is less efficient on large lists than more advanced algorithms like quicksort.',
     code: {
       javascript: `function insertionSort(arr) {
   for (let i = 1; i < arr.length; i++) {
@@ -81,6 +81,109 @@ const ALGORITHMS_METADATA: Omit<Algorithm, 'steps'>[] = [
     arr[j + 1] = key;
   }
 }`
+    }
+  },
+  {
+    name: 'Selection Sort',
+    topic: 'Sorting',
+    description: 'An in-place comparison sorting algorithm that divides the list into a sorted and an unsorted sublist.',
+    code: {
+      javascript: `function selectionSort(arr) {
+  let n = arr.length;
+  for (let i = 0; i < n - 1; i++) {
+    let minIdx = i;
+    for (let j = i + 1; j < n; j++) {
+      if (arr[j] < arr[minIdx]) {
+        minIdx = j;
+      }
+    }
+    [arr[i], arr[minIdx]] = [arr[minIdx], arr[i]];
+  }
+  return arr;
+}`,
+      c: `void selectionSort(int arr[], int n) {
+  int i, j, min_idx, temp;
+  for (i = 0; i < n - 1; i++) {
+    min_idx = i;
+    for (j = i + 1; j < n; j++) {
+      if (arr[j] < arr[min_idx])
+        min_idx = j;
+    }
+    temp = arr[min_idx];
+    arr[min_idx] = arr[i];
+    arr[i] = temp;
+  }
+}`,
+      cpp: `void selectionSort(int arr[], int n) {
+  int i, j, min_idx;
+  for (i = 0; i < n - 1; i++) {
+    min_idx = i;
+    for (j = i + 1; j < n; j++) {
+      if (arr[j] < arr[min_idx])
+        min_idx = j;
+    }
+    swap(arr[min_idx], arr[i]);
+  }
+}`
+    }
+  },
+  {
+    name: 'Merge Sort',
+    topic: 'Sorting',
+    description: 'An efficient, stable, comparison-based sorting algorithm. Most implementations produce a stable sort, which means that the order of equal elements is the same in the input and output.',
+    code: {
+        javascript: `function mergeSort(arr) {
+  if (arr.length <= 1) return arr;
+  const mid = Math.floor(arr.length / 2);
+  const left = mergeSort(arr.slice(0, mid));
+  const right = mergeSort(arr.slice(mid));
+  return merge(left, right);
+}
+function merge(left, right) {
+  let resultArray = [], leftIndex = 0, rightIndex = 0;
+  while (leftIndex < left.length && rightIndex < right.length) {
+    if (left[leftIndex] < right[rightIndex]) {
+      resultArray.push(left[leftIndex]);
+      leftIndex++;
+    } else {
+      resultArray.push(right[rightIndex]);
+      rightIndex++;
+    }
+  }
+  return resultArray
+    .concat(left.slice(leftIndex))
+    .concat(right.slice(rightIndex));
+}`,
+        c: `// Not implemented due to complexity of visualization`,
+        cpp: `// Not implemented due to complexity of visualization`,
+    }
+  },
+  {
+    name: 'Quick Sort',
+    topic: 'Sorting',
+    description: 'An efficient, in-place, unstable, and comparison-based sorting algorithm.',
+    code: {
+        javascript: `function quickSort(arr, low, high) {
+  if (low < high) {
+    let pi = partition(arr, low, high);
+    quickSort(arr, low, pi - 1);
+    quickSort(arr, pi + 1, high);
+  }
+}
+function partition(arr, low, high) {
+  let pivot = arr[high];
+  let i = low - 1;
+  for (let j = low; j < high; j++) {
+    if (arr[j] < pivot) {
+      i++;
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+  }
+  [arr[i + 1], arr[high]] = [arr[high], arr[i + 1]];
+  return i + 1;
+}`,
+        c: `// Not implemented due to complexity of visualization`,
+        cpp: `// Not implemented due to complexity of visualization`,
     }
   },
   {
@@ -336,9 +439,238 @@ function getInsertionSortSteps(arr: number[]): Step[] {
   return steps;
 }
 
+function getSelectionSortSteps(arr: number[]): Step[] {
+    const steps: Step[] = [];
+    const array = [...arr];
+    const n = array.length;
+
+    steps.push({
+        line: 1,
+        description: 'Initial array.',
+        arrayState: [...array],
+        highlights: {},
+    });
+
+    for (let i = 0; i < n - 1; i++) {
+        let minIdx = i;
+        steps.push({
+            line: 4,
+            description: `Outer loop iteration ${i + 1}. Assume minimum is at index ${i} (${array[i]}).`,
+            arrayState: [...array],
+            highlights: { currentIndex: i, sorted: Array.from({ length: i }, (_, k) => k) },
+        });
+
+        for (let j = i + 1; j < n; j++) {
+            steps.push({
+                line: 6,
+                description: `Comparing current minimum ${array[minIdx]} with element at index ${j} (${array[j]}).`,
+                arrayState: [...array],
+                highlights: { currentIndex: minIdx, compared: [j], sorted: Array.from({ length: i }, (_, k) => k) },
+            });
+            if (array[j] < array[minIdx]) {
+                const oldMinIdx = minIdx;
+                minIdx = j;
+                steps.push({
+                    line: 7,
+                    description: `Found new minimum: ${array[minIdx]}. Updating minimum index to ${minIdx}.`,
+                    arrayState: [...array],
+                    highlights: { currentIndex: minIdx, compared: [oldMinIdx], sorted: Array.from({ length: i }, (_, k) => k) },
+                });
+            }
+        }
+
+        if (minIdx !== i) {
+            steps.push({
+                line: 10,
+                description: `Swapping minimum element ${array[minIdx]} with element at start of unsorted part ${array[i]}.`,
+                arrayState: [...array],
+                highlights: { swapped: [i, minIdx], sorted: Array.from({ length: i }, (_, k) => k) },
+            });
+            [array[i], array[minIdx]] = [array[minIdx], array[i]];
+            steps.push({
+                line: 10,
+                description: 'Array after swap.',
+                arrayState: [...array],
+                highlights: { swapped: [i, minIdx], sorted: Array.from({ length: i + 1 }, (_, k) => k) },
+            });
+        } else {
+             steps.push({
+                line: 10,
+                description: `Element ${array[i]} is already in its correct sorted position.`,
+                arrayState: [...array],
+                highlights: { sorted: Array.from({ length: i + 1 }, (_, k) => k) },
+            });
+        }
+    }
+    
+    steps.push({
+        line: 12,
+        description: 'Array is now fully sorted.',
+        arrayState: [...array],
+        highlights: { sorted: Array.from({ length: n }, (_, k) => k) },
+    });
+
+    return steps;
+}
+
+function getMergeSortSteps(arr: number[]): Step[] {
+    const steps: Step[] = [];
+
+    function merge(arr: number[], l: number, m: number, r: number) {
+        let n1 = m - l + 1;
+        let n2 = r - m;
+
+        let L = new Array(n1);
+        let R = new Array(n2);
+
+        for (let i = 0; i < n1; i++) L[i] = arr[l + i];
+        for (let j = 0; j < n2; j++) R[j] = arr[m + 1 + j];
+
+        let i = 0;
+        let j = 0;
+        let k = l;
+
+        steps.push({
+            line: 10,
+            description: `Merging subarrays: [${L.join(', ')}] and [${R.join(', ')}].`,
+            arrayState: [...arr],
+            highlights: { range: [l, r] }
+        });
+
+        while (i < n1 && j < n2) {
+            steps.push({ line: 11, description: `Comparing ${L[i]} and ${R[j]}.`, arrayState: [...arr], highlights: { range: [l, r], compared: [l + i, m + 1 + j] } });
+            if (L[i] <= R[j]) {
+                arr[k] = L[i];
+                i++;
+            } else {
+                arr[k] = R[j];
+                j++;
+            }
+            steps.push({ line: 12, description: `Placing smaller element into the main array.`, arrayState: [...arr], highlights: { range: [l, r], found: k } });
+            k++;
+        }
+
+        while (i < n1) {
+            arr[k] = L[i];
+            steps.push({ line: 20, description: `Copying remaining element from left subarray.`, arrayState: [...arr], highlights: { range: [l, r], found: k } });
+            i++;
+            k++;
+        }
+
+        while (j < n2) {
+            arr[k] = R[j];
+            steps.push({ line: 21, description: `Copying remaining element from right subarray.`, arrayState: [...arr], highlights: { range: [l, r], found: k } });
+            j++;
+            k++;
+        }
+    }
+
+    function sort(arr: number[], l: number, r: number) {
+        if (l >= r) {
+            return;
+        }
+        let m = l + Math.floor((r - l) / 2);
+        steps.push({ line: 3, description: `Splitting array into two halves. Midpoint is at index ${m}.`, arrayState: [...arr], highlights: { pivot: m, range: [l, r] } });
+        sort(arr, l, m);
+        sort(arr, m + 1, r);
+        merge(arr, l, m, r);
+    }
+    
+    const array = [...arr];
+    steps.push({ line: 1, description: 'Initial array.', arrayState: [...array], highlights: {} });
+    sort(array, 0, array.length - 1);
+    steps.push({ line: 7, description: 'Array is sorted.', arrayState: [...array], highlights: { sorted: array.map((_, i) => i) } });
+    return steps;
+}
+
+function getQuickSortSteps(arr: number[]): Step[] {
+    const steps: Step[] = [];
+    const array = [...arr];
+
+    function partition(low: number, high: number) {
+        const pivot = array[high];
+        let i = low - 1;
+        steps.push({
+            line: 9,
+            description: `Choosing pivot ${pivot} (at index ${high}). Partitioning from index ${low} to ${high}.`,
+            arrayState: [...array],
+            highlights: { pivot: high, range: [low, high] }
+        });
+
+        for (let j = low; j < high; j++) {
+            steps.push({
+                line: 11,
+                description: `Comparing element ${array[j]} with pivot ${pivot}.`,
+                arrayState: [...array],
+                highlights: { pivot: high, compared: [j], currentIndex: i+1, range: [low, high] }
+            });
+            if (array[j] < pivot) {
+                i++;
+                steps.push({
+                    line: 13,
+                    description: `Element ${array[j]} is smaller than pivot. Swapping with element at swap index ${i} (${array[i]}).`,
+                    arrayState: [...array],
+                    highlights: { pivot: high, swapped: [i, j], currentIndex: i, range: [low, high] }
+                });
+                [array[i], array[j]] = [array[j], array[i]];
+                 steps.push({
+                    line: 13,
+                    description: 'Array after swap.',
+                    arrayState: [...array],
+                    highlights: { pivot: high, swapped: [i, j], currentIndex: i, range: [low, high] }
+                });
+            }
+        }
+        steps.push({
+            line: 17,
+            description: `Placing pivot in its final sorted position. Swapping pivot ${array[high]} with element ${array[i + 1]}.`,
+            arrayState: [...array],
+            highlights: { pivot: high, swapped: [i + 1, high], range: [low, high] }
+        });
+        [array[i + 1], array[high]] = [array[high], array[i + 1]];
+        steps.push({
+            line: 17,
+            description: 'Array after pivot placement.',
+            arrayState: [...array],
+            highlights: { sorted: [i+1], range: [low, high] }
+        });
+        return i + 1;
+    }
+
+    function quickSort(low: number, high: number) {
+        if (low < high) {
+            steps.push({
+                line: 2,
+                description: `Recursively calling Quick Sort for subarray from index ${low} to ${high}.`,
+                arrayState: [...array],
+                highlights: { range: [low, high] }
+            });
+            const pi = partition(low, high);
+            steps.push({
+                line: 4,
+                description: `Pivot placed at ${pi}. Now sorting left part.`,
+                arrayState: [...array],
+                highlights: { sorted: [pi] }
+            });
+            quickSort(low, pi - 1);
+             steps.push({
+                line: 5,
+                description: `Left part sorted. Now sorting right part.`,
+                arrayState: [...array],
+                highlights: { sorted: [pi] }
+            });
+            quickSort(pi + 1, high);
+        }
+    }
+
+    steps.push({ line: 1, description: 'Initial array.', arrayState: [...array], highlights: {} });
+    quickSort(0, array.length - 1);
+    steps.push({ line: 1, description: 'Array is sorted.', arrayState: [...array], highlights: { sorted: array.map((_, i) => i) } });
+    return steps;
+}
 
 function getLinearSearchSteps(arr: number[], target?: number): Step[] {
-  const finalTarget = target ?? arr[Math.floor(arr.length / 2) + 1] ?? arr[arr.length - 1];
+  const finalTarget = target ?? arr[Math.floor(arr.length / 2)] ?? arr[arr.length - 1];
   const steps: Step[] = [];
   let arrayState = [...arr];
   
@@ -385,7 +717,7 @@ function getLinearSearchSteps(arr: number[], target?: number): Step[] {
 
 function getBinarySearchSteps(arr: number[], target?: number): Step[] {
     const sortedArr = [...arr].sort((a,b) => a-b);
-    const finalTarget = target ?? sortedArr[Math.floor(sortedArr.length / 2) + 1] ?? sortedArr[sortedArr.length - 1];
+    const finalTarget = target ?? sortedArr[Math.floor(sortedArr.length / 2)] ?? sortedArr[sortedArr.length - 1];
     const steps: Step[] = [];
 
     steps.push({
@@ -401,9 +733,9 @@ function getBinarySearchSteps(arr: number[], target?: number): Step[] {
     while (left <= right) {
         steps.push({
             line: 4,
-            description: 'Loop condition `left <= right` is true.',
+            description: `Searching in range [${left}, ${right}].`,
             arrayState: [...sortedArr],
-            highlights: { left, right }
+            highlights: { left, right, range: [left, right] }
         });
         
         let mid = Math.floor((left + right) / 2);
@@ -411,14 +743,14 @@ function getBinarySearchSteps(arr: number[], target?: number): Step[] {
             line: 5,
             description: `Calculating middle index: mid = floor((${left} + ${right}) / 2) = ${mid}.`,
             arrayState: [...sortedArr],
-            highlights: { left, right, pivot: mid }
+            highlights: { left, right, pivot: mid, range: [left, right] }
         });
         
         steps.push({
             line: 6,
             description: `Comparing target ${finalTarget} with element at mid, which is ${sortedArr[mid]}.`,
             arrayState: [...sortedArr],
-            highlights: { left, right, pivot: mid, compared: [mid] }
+            highlights: { left, right, pivot: mid, compared: [mid], range: [left, right] }
         });
 
         if (sortedArr[mid] === finalTarget) {
@@ -434,28 +766,28 @@ function getBinarySearchSteps(arr: number[], target?: number): Step[] {
                 line: 9,
                 description: `${sortedArr[mid]} < ${finalTarget}. Target must be in the right half. Updating left boundary.`,
                 arrayState: [...sortedArr],
-                highlights: { left, right, pivot: mid }
+                highlights: { left, right, pivot: mid, range: [left, right] }
             });
             left = mid + 1;
              steps.push({
                 line: 10,
                 description: `New search range is from index ${left} to ${right}.`,
                 arrayState: [...sortedArr],
-                highlights: { left, right, pivot: mid }
+                highlights: { left, right, pivot: mid, range: [left, right] }
             });
         } else {
             steps.push({
                 line: 12,
                 description: `${sortedArr[mid]} > ${finalTarget}. Target must be in the left half. Updating right boundary.`,
                 arrayState: [...sortedArr],
-                highlights: { left, right, pivot: mid }
+                highlights: { left, right, pivot: mid, range: [left, right] }
             });
             right = mid - 1;
              steps.push({
                 line: 13,
                 description: `New search range is from index ${left} to ${right}.`,
                 arrayState: [...sortedArr],
-                highlights: { left, right, pivot: mid }
+                highlights: { left, right, pivot: mid, range: [left, right] }
             });
         }
     }
@@ -481,28 +813,28 @@ function getReverseLinkedListSteps(): Step[] {
     
     const steps: Step[] = [];
     let listState = JSON.parse(JSON.stringify(initialList));
-    let prevIdx = null;
+    let prevIdx: number | null = null;
     let currentIdx: number | null = 0;
-    let nextIdx = null;
+    let nextIdx: number | null = null;
+    let head = 0;
 
     // Initial state
     steps.push({ 
       line: 1, 
       description: 'Initial state of the linked list.', 
       listState: JSON.parse(JSON.stringify(listState)), 
-      highlights: { head: 0, prev: prevIdx, current: currentIdx, next: nextIdx } 
+      highlights: { head: 0 } 
     });
     
     // Setup pointers
     steps.push({ line: 2, description: 'Initialize `prev` to null.', listState: JSON.parse(JSON.stringify(listState)), highlights: { head: 0, prev: null } });
     steps.push({ line: 3, description: 'Initialize `current` to `head`.', listState: JSON.parse(JSON.stringify(listState)), highlights: { head: 0, prev: null, current: 0 } });
     
-    let head = 0;
 
     while (currentIdx !== null) {
       steps.push({ 
         line: 5, 
-        description: `Start of while loop. \`current\` is not null.`, 
+        description: `Start of while loop. \`current\` is not null (${listState[currentIdx].value}).`, 
         listState: JSON.parse(JSON.stringify(listState)), 
         highlights: { head, current: currentIdx, prev: prevIdx } 
       });
@@ -518,7 +850,7 @@ function getReverseLinkedListSteps(): Step[] {
       listState[currentIdx].next = prevIdx;
       steps.push({ 
         line: 7, 
-        description: 'Reverse the pointer of the `current` node to `prev`.', 
+        description: `Reverse the pointer of the \`current\` node (${listState[currentIdx].value}) to point to \`prev\`.`, 
         listState: JSON.parse(JSON.stringify(listState)), 
         highlights: { head, current: currentIdx, prev: prevIdx, next: nextIdx } 
       });
@@ -537,7 +869,7 @@ function getReverseLinkedListSteps(): Step[] {
         line: 9, 
         description: 'Move `current` to the stored `next` node.', 
         listState: JSON.parse(JSON.stringify(listState)), 
-        highlights: { head, prev: prevIdx, current: currentIdx, next: (currentIdx !== null ? listState[currentIdx].next : null) } 
+        highlights: { head, prev: prevIdx, current: currentIdx } 
       });
     }
 
@@ -564,18 +896,30 @@ export function getAlgorithmData(name: string, arrayInput?: number[]): Algorithm
   if (!metadata) return undefined;
 
   let steps: Step[];
+  const defaultArray = [8, 3, 5, 1, 9, 4, 6, 2, 7];
+
   switch (name) {
     case 'Bubble Sort':
-      steps = getBubbleSortSteps(arrayInput || [8, 3, 5, 1, 9]);
+      steps = getBubbleSortSteps(arrayInput || defaultArray);
       break;
     case 'Insertion Sort':
-      steps = getInsertionSortSteps(arrayInput || [8, 3, 5, 1, 9]);
+      steps = getInsertionSortSteps(arrayInput || defaultArray);
       break;
+    case 'Selection Sort':
+        steps = getSelectionSortSteps(arrayInput || defaultArray);
+        break;
+    case 'Merge Sort':
+        steps = getMergeSortSteps(arrayInput || defaultArray);
+        break;
+    case 'Quick Sort':
+        steps = getQuickSortSteps(arrayInput || defaultArray);
+        break;
     case 'Linear Search':
-      steps = getLinearSearchSteps(arrayInput || [2, 7, 1, 5, 9], 5);
+      steps = getLinearSearchSteps(arrayInput || [2, 7, 1, 5, 9, 8, 3, 6, 4], 9);
       break;
     case 'Binary Search':
-      steps = getBinarySearchSteps(arrayInput || [1, 2, 5, 7, 9], 5);
+       const sortedInput = (arrayInput || [1, 2, 3, 4, 5, 6, 7, 8, 9]).sort((a,b)=>a-b);
+      steps = getBinarySearchSteps(sortedInput, sortedInput[6] || 7);
       break;
     case 'Reverse Linked List':
       steps = getReverseLinkedListSteps();

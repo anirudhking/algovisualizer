@@ -22,12 +22,13 @@ export interface Step {
     left?: number;
     right?: number;
     currentIndex?: number;
+    range?: number[];
 
     // For linked lists
-    current?: number;
-    prev?: number;
-    next?: number;
-    head?: number;
+    current?: number | null;
+    prev?: number | null;
+    next?: number | null;
+    head?: number | null;
   };
 }
 
@@ -37,8 +38,4 @@ export interface Algorithm {
   description: string;
   code: CodeSnippets;
   steps: Step[];
-}
-
-export interface Algorithms {
-  [key: string]: Algorithm;
 }

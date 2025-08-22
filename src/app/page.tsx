@@ -16,19 +16,24 @@ import { Logo } from '@/components/logo';
 const ALGORITHM_NAMES = [
   'Bubble Sort',
   'Insertion Sort',
+  'Selection Sort',
+  'Merge Sort',
+  'Quick Sort',
   'Linear Search',
   'Binary Search',
   'Reverse Linked List'
 ];
-const TOPICS: AlgorithmTopic[] = ['Sorting', 'Searching', 'Linked Lists'];
+const TOPICS: (AlgorithmTopic | string)[] = ['Sorting', 'Searching', 'Linked Lists (Broken)'];
 
 
 export default function Home() {
   const { toast } = useToast();
-  const [selectedTopic, setSelectedTopic] = useState<AlgorithmTopic>(TOPICS[0]);
+  const [selectedTopic, setSelectedTopic] = useState<AlgorithmTopic | string>(TOPICS[0]);
   
   const algorithmsForTopic = useMemo(() => {
-    return ALGORITHM_NAMES.filter(name => getAlgorithmData(name)?.topic === selectedTopic);
+    // Handle the (Broken) case
+    const topicToFilter = selectedTopic.replace(' (Broken)', '') as AlgorithmTopic;
+    return ALGORITHM_NAMES.filter(name => getAlgorithmData(name)?.topic === topicToFilter);
   }, [selectedTopic]);
 
   const [selectedAlgorithm, setSelectedAlgorithm] = useState<string>(algorithmsForTopic[0] || '');
@@ -37,15 +42,16 @@ export default function Home() {
   const [currentStep, setCurrentStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isClient, setIsClient] = useState(false);
-  const [customInput, setCustomInput] = useState('8, 3, 5, 1, 9');
+  const [customInput, setCustomInput] = useState('8, 3, 5, 1, 9, 4, 6, 2, 7');
   
-  const [algorithmData, setAlgorithmData] = useState<Algorithm | undefined>(() => getAlgorithmData(selectedAlgorithm, [8, 3, 5, 1, 9]));
+  const [algorithmData, setAlgorithmData] = useState<Algorithm | undefined>(() => getAlgorithmData(selectedAlgorithm, [8, 3, 5, 1, 9, 4, 6, 2, 7]));
 
   useEffect(() => {
     setIsClient(true);
   }, []);
 
   const handleApplyCustomInput = useCallback(() => {
+    if (selectedTopic === 'Linked Lists (Broken)') return;
     const parsedArray = customInput
       .split(',')
       .map(s => parseInt(s.trim(), 10))
@@ -75,26 +81,37 @@ export default function Home() {
     setAlgorithmData(newAlgoData);
     setCurrentStep(0);
     setIsPlaying(false);
-  }, [customInput, selectedAlgorithm, toast]);
+  }, [customInput, selectedAlgorithm, toast, selectedTopic]);
 
   useEffect(() => {
     // Re-apply custom input when algorithm changes, if it's a sorting/searching one
     if (algorithmData?.topic === 'Sorting' || algorithmData?.topic === 'Searching') {
       handleApplyCustomInput();
     }
-  }, [selectedAlgorithm, algorithmData?.topic, handleApplyCustomInput]);
-
-  const handleTopicChange = (topic: AlgorithmTopic) => {
-    setSelectedTopic(topic);
-    const firstAlgoOfTopic = ALGORITHM_NAMES.find(name => getAlgorithmData(name)?.topic === topic) || '';
-    setSelectedAlgorithm(firstAlgoOfTopic);
+     // When topic changes, reset custom input to default for that algorithm type
+    const newAlgoData = getAlgorithmData(selectedAlgorithm);
+    if (newAlgoData) {
+      if (newAlgoData.topic === 'Sorting' || newAlgoData.topic === 'Searching') {
+        const defaultInput = (newAlgoData.steps[0].arrayState || []).join(', ');
+        setCustomInput(defaultInput);
+      }
+      setAlgorithmData(newAlgoData);
+    }
     setCurrentStep(0);
     setIsPlaying(false);
+
+  }, [selectedAlgorithm, handleApplyCustomInput]);
+
+  const handleTopicChange = (topic: AlgorithmTopic | string) => {
+    setSelectedTopic(topic);
+    const topicToFilter = topic.replace(' (Broken)', '') as AlgorithmTopic;
+    const firstAlgoOfTopic = ALGORITHM_NAMES.find(name => getAlgorithmData(name)?.topic === topicToFilter) || '';
+    setSelectedAlgorithm(firstAlgoOfTopic);
   };
 
   const handleAlgorithmChange = (algoName: string) => {
     setSelectedAlgorithm(algoName);
-    const newAlgoData = getAlgorithmData(algoName, customInput.split(',').map(s => parseInt(s.trim(), 10)));
+    const newAlgoData = getAlgorithmData(algoName);
     setAlgorithmData(newAlgoData);
     setCurrentStep(0);
     setIsPlaying(false);
@@ -163,7 +180,7 @@ export default function Home() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
                 <label className="text-sm font-medium mb-2 block">Topic</label>
-                <Select onValueChange={(value: AlgorithmTopic) => handleTopicChange(value)} value={selectedTopic}>
+                <Select onValueChange={(value: AlgorithmTopic | string) => handleTopicChange(value)} value={selectedTopic}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select a topic" />
                   </SelectTrigger>
@@ -176,7 +193,7 @@ export default function Home() {
               </div>
               <div>
                 <label className="text-sm font-medium mb-2 block">Algorithm</label>
-                <Select onValueChange={handleAlgorithmChange} value={selectedAlgorithm}>
+                <Select onValueChange={handleAlgorithmChange} value={selectedAlgorithm} disabled={selectedTopic === 'Linked Lists (Broken)'}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select an algorithm" />
                   </SelectTrigger>
@@ -189,13 +206,13 @@ export default function Home() {
               </div>
               <div>
                 <label className="text-sm font-medium mb-2 block">Language</label>
-                <Select onValueChange={(value: Language) => handleLanguageChange(value)} value={selectedLanguage}>
+                <Select onValueChange={(value: Language) => handleLanguageChange(value)} value={selectedLanguage} disabled={selectedTopic === 'Linked Lists (Broken)'}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select a language" />
                   </SelectTrigger>
                   <SelectContent>
                     {algorithmData && Object.keys(algorithmData.code).map(lang => (
-                      <SelectItem key={lang} value={lang}>{lang.toUpperCase()}</SelectItem>
+                      <SelectItem key={lang} value={lang}>{lang.charAt(0).toUpperCase() + lang.slice(1)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -209,8 +226,9 @@ export default function Home() {
                       value={customInput}
                       onChange={(e) => setCustomInput(e.target.value)}
                       placeholder="e.g., 5, 2, 8, 1, 9"
+                      disabled={selectedTopic === 'Linked Lists (Broken)'}
                     />
-                    <Button onClick={handleApplyCustomInput}>Apply</Button>
+                    <Button onClick={handleApplyCustomInput} disabled={selectedTopic === 'Linked Lists (Broken)'}>Apply</Button>
                  </div>
               </div>
             )}
@@ -256,7 +274,7 @@ export default function Home() {
           </div>
         ) : (
           <div className="text-center py-16">
-            <p className="text-muted-foreground">Please select an algorithm to begin.</p>
+            <p className="text-muted-foreground">{selectedTopic === 'Linked Lists (Broken)' ? 'This visualization is currently unavailable.' : 'Please select an algorithm to begin.'}</p>
           </div>
         )}
       </main>

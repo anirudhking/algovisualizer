@@ -8,9 +8,11 @@ interface ArrayVisualizerProps {
 const getHighlightClasses = (index: number, highlights: Step['highlights']) => {
   if (highlights.found === index) return 'bg-green-500/80 border-green-400';
   if (highlights.swapped?.includes(index)) return 'bg-red-500/80 border-red-400';
-  if (highlights.compared?.includes(index)) return 'bg-accent/80 border-accent';
   if (highlights.pivot === index) return 'bg-purple-500/80 border-purple-400';
+  if (highlights.currentIndex === index) return 'border-yellow-400 ring-2 ring-yellow-400';
+  if (highlights.compared?.includes(index)) return 'bg-accent/80 border-accent';
   if (highlights.sorted?.includes(index)) return 'bg-primary/70 border-primary';
+  if (highlights.range?.includes(index)) return 'border-dashed border-muted-foreground';
   return 'bg-secondary border-border';
 };
 
