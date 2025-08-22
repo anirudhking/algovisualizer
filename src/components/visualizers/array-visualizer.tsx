@@ -5,13 +5,13 @@ interface ArrayVisualizerProps {
   stepData: Step;
 }
 
-const getBackgroundColor = (index: number, highlights: Step['highlights']) => {
-  if (highlights.found === index) return 'bg-green-500';
-  if (highlights.swapped?.includes(index)) return 'bg-red-500';
-  if (highlights.compared?.includes(index)) return 'bg-accent';
-  if (highlights.pivot === index) return 'bg-purple-500';
-  if (highlights.sorted?.includes(index)) return 'bg-primary/70';
-  return 'bg-secondary';
+const getHighlightClasses = (index: number, highlights: Step['highlights']) => {
+  if (highlights.found === index) return 'bg-green-500/80 border-green-400';
+  if (highlights.swapped?.includes(index)) return 'bg-red-500/80 border-red-400';
+  if (highlights.compared?.includes(index)) return 'bg-accent/80 border-accent';
+  if (highlights.pivot === index) return 'bg-purple-500/80 border-purple-400';
+  if (highlights.sorted?.includes(index)) return 'bg-primary/70 border-primary';
+  return 'bg-secondary border-border';
 };
 
 export function ArrayVisualizer({ stepData }: ArrayVisualizerProps) {
@@ -20,30 +20,35 @@ export function ArrayVisualizer({ stepData }: ArrayVisualizerProps) {
   if (!arrayState) {
     return <div>No array data available for this step.</div>;
   }
-
-  const maxValue = Math.max(...arrayState);
-
+  
   return (
-    <div className="w-full h-64 flex justify-center items-end gap-1 px-4">
+    <div className="w-full h-64 flex justify-center items-start pt-10">
       <AnimatePresence>
+        <motion.div layout className="flex gap-2">
         {arrayState.map((value, index) => (
           <motion.div
-            key={index}
-            layout
-            initial={{ opacity: 0, y: 50 }}
-            animate={{
-              opacity: 1,
-              y: 0,
-              height: `${(value / maxValue) * 100}%`,
-              backgroundColor: getBackgroundColor(index, highlights),
+            key={value} // Using value as key helps framer-motion track elements
+            layoutId={value.toString()} // Animate position changes
+            initial={{ opacity: 0, y: -20, scale: 0.8 }}
+            animate={{ 
+              opacity: 1, 
+              y: 0, 
+              scale: 1,
+              transition: { type: 'spring', stiffness: 300, damping: 20 }
             }}
-            exit={{ opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            className="w-full rounded-t-md flex items-start justify-center text-xs font-bold text-secondary-foreground pt-1"
+            exit={{ opacity: 0, scale: 0.5 }}
+            transition={{ type: 'spring', stiffness: 200, damping: 25 }}
+            className="flex flex-col items-center"
           >
-            <span className="mix-blend-difference text-white">{value}</span>
+            <div
+              className={`w-16 h-16 rounded-md flex items-center justify-center text-2xl font-bold border-2 transition-colors duration-300 ${getHighlightClasses(index, highlights)}`}
+            >
+              <span className="text-foreground">{value}</span>
+            </div>
+            <span className="text-sm mt-2 text-muted-foreground">{index}</span>
           </motion.div>
         ))}
+        </motion.div>
       </AnimatePresence>
     </div>
   );
