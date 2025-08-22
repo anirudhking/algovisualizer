@@ -1,7 +1,7 @@
 import type { Step } from '@/lib/types';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
-import React from 'react';
+import React, { useMemo, useRef, useEffect } from 'react';
 
 interface LinkedListVisualizerProps {
   stepData: Step;
@@ -34,23 +34,32 @@ const Pointer = ({ name, yOffset }: { name: string; yOffset: number; }) => {
   );
 };
 
-// The arrow connecting two nodes or a node to NULL
-const LinkArrow = () => {
-  return (
-    <motion.div 
-      className="flex items-center"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{opacity: 0}}
-      transition={{delay: 0.15}}
-    >
-      <ArrowRight className="text-primary mx-2" />
-    </motion.div>
-  );
-};
 
 export function LinkedListVisualizer({ stepData }: LinkedListVisualizerProps) {
   const { listState, highlights, description } = stepData;
+  const nodeRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  // The state of the list at the beginning to maintain stable layout IDs
+  const initialListStateForLayout = useMemo(() => listState, []);
+
+  const nodeIdMap = React.useMemo(() => {
+    const map = new Map<string | number, string>();
+    initialListStateForLayout?.forEach((node) => {
+      if (node) map.set(node.value, `node-${node.value}`);
+    });
+    map.set('NULL', 'node-null');
+    return map;
+  }, [initialListStateForLayout]);
+
+
+  const getPointersForIndex = (index: number | null) => {
+    const pointers = [];
+    if (highlights.head === index) pointers.push({ name: 'head', y: -50 });
+    if (highlights.current === index) pointers.push({ name: 'current', y: -50 });
+    if (highlights.prev === index) pointers.push({ name: 'prev', y: 60 });
+    if (highlights.next === index) pointers.push({ name: 'next', y: 60 });
+    return pointers;
+  };
 
   const getNodeClasses = (index: number) => {
     if (highlights.current === index) return 'border-orange-500 bg-orange-500/10 ring-2 ring-orange-500';
@@ -64,55 +73,23 @@ export function LinkedListVisualizer({ stepData }: LinkedListVisualizerProps) {
     return <div>No list data for this step.</div>;
   }
 
-  const initialListStateForLayout = [
-      { value: 'A', next: 1 },
-      { value: 'B', next: 2 },
-      { value: 'C', next: 3 },
-      { value: 'D', next: null },
-  ];
-  
-  // Create a stable mapping from node value to a unique ID for framer-motion
-  const nodeIdMap = React.useMemo(() => {
-    const map = new Map<string | number, string>();
-    initialListStateForLayout.forEach((node) => {
-      if (node) map.set(node.value, `node-${node.value}`);
-    });
-    map.set('NULL', 'node-null');
-    return map;
-  }, []); 
-
-
-  const getPointersForIndex = (index: number | null) => {
-    const pointers = [];
-    if (highlights.head === index) pointers.push({ name: 'head', y: -50 });
-    if (highlights.current === index) pointers.push({ name: 'current', y: -50 });
-    if (highlights.prev === index) pointers.push({ name: 'prev', y: 60 });
-    if (highlights.next === index) pointers.push({ name: 'next', y: 60 });
-    return pointers;
-  };
-  
-  const reversedListState = [...listState].reverse();
-  const isReversed = highlights.head !== 0;
-
-  const displayList = isReversed ? reversedListState : listState;
-
   return (
     <div className="w-full h-full flex flex-col justify-center items-center overflow-x-auto py-8">
       <p className="text-center font-bold mb-20 min-h-[40px] px-4 text-lg">
         {description}
       </p>
 
-      <div className="relative w-full flex justify-center items-center min-h-[150px]">
+       <div className="relative w-full flex justify-center items-center min-h-[150px] gap-12">
         <AnimatePresence>
-          {displayList.map((node, i) => {
-            const originalIndex = listState.findIndex(n => n.value === node.value);
+          {listState.map((node, i) => {
             const nodeId = nodeIdMap.get(node.value)!;
-            const pointers = getPointersForIndex(originalIndex);
+            const pointers = getPointersForIndex(i);
             
             return (
               <motion.div
                 key={nodeId}
                 layoutId={nodeId}
+                ref={el => nodeRefs.current[i] = el}
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.5 }}
@@ -120,8 +97,8 @@ export function LinkedListVisualizer({ stepData }: LinkedListVisualizerProps) {
                 className="flex items-center"
               >
                 {/* Node Box */}
-                <div className={`relative w-20 h-20 rounded-md border-2 flex items-center justify-center text-xl font-bold transition-colors duration-300 ${getNodeClasses(originalIndex)}`}>
-                  {/* Pointers associated with this node */}
+                <div className={`relative w-20 h-20 rounded-md border-2 flex items-center justify-center text-xl font-bold transition-colors duration-300 ${getNodeClasses(i)}`}>
+                   {/* Pointers associated with this node */}
                   <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full flex justify-center">
                      {pointers.filter(p => p.y < 0).map(p => <Pointer key={p.name} name={p.name} yOffset={p.y} />)}
                   </div>
@@ -130,10 +107,6 @@ export function LinkedListVisualizer({ stepData }: LinkedListVisualizerProps) {
                   </div>
                   <span>{node.value}</span>
                 </div>
-                
-                {/* Arrow to next node */}
-                {(isReversed ? i > 0 : i < displayList.length - 1) && <LinkArrow />}
-
               </motion.div>
             );
           })}
@@ -142,6 +115,7 @@ export function LinkedListVisualizer({ stepData }: LinkedListVisualizerProps) {
           <motion.div
             key="node-null"
             layoutId="node-null"
+            ref={el => nodeRefs.current[listState.length] = el}
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.5 }}
@@ -159,8 +133,61 @@ export function LinkedListVisualizer({ stepData }: LinkedListVisualizerProps) {
                NULL
              </div>
           </motion.div>
-
         </AnimatePresence>
+        
+        {/* SVG for drawing arrows */}
+        <svg className="absolute top-0 left-0 w-full h-full pointer-events-none" style={{zIndex: -1}}>
+          <defs>
+              <marker
+                  id="arrowhead"
+                  markerWidth="10"
+                  markerHeight="7"
+                  refX="0"
+                  refY="3.5"
+                  orient="auto">
+                  <polygon points="0 0, 10 3.5, 0 7" className="fill-primary" />
+              </marker>
+          </defs>
+          <AnimatePresence>
+          {listState.map((node, fromIndex) => {
+            const fromNodeRef = nodeRefs.current[fromIndex];
+            if (!fromNodeRef) return null;
+            
+            const toIndex = node.next;
+            const toNodeRef = toIndex !== null ? nodeRefs.current[toIndex] : nodeRefs.current[listState.length]; // Point to NULL if next is null
+            if (!toNodeRef) return null;
+
+            const fromRect = fromNodeRef.getBoundingClientRect();
+            const toRect = toNodeRef.getBoundingClientRect();
+            const svgRect = fromNodeRef.closest('svg')?.parentElement?.getBoundingClientRect();
+
+            if (!svgRect) return null;
+
+            const fromX = fromRect.right - svgRect.left;
+            const fromY = fromRect.top - svgRect.top + fromRect.height / 2;
+            const toX = toRect.left - svgRect.left;
+            const toY = toRect.top - svgRect.top + toRect.height / 2;
+            
+            const isReversed = fromIndex > (toIndex ?? -1);
+
+            return (
+              <motion.path
+                  key={`${fromIndex}-${toIndex}`}
+                  initial={{ opacity: 0, pathLength: 0 }}
+                  animate={{ opacity: 1, pathLength: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.5, ease: "easeInOut" }}
+                  d={`M ${fromX} ${fromY} C ${fromX + (isReversed ? -40 : 40)} ${fromY}, ${toX - (isReversed ? -40 : 40)} ${toY}, ${toX} ${toY}`}
+                  strokeWidth="2"
+                  className="stroke-primary"
+                  markerEnd="url(#arrowhead)"
+                  fill="none"
+              />
+            );
+          })}
+          </AnimatePresence>
+        </svg>
+
       </div>
     </div>
   );

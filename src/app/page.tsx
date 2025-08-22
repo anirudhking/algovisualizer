@@ -3,39 +3,90 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ALGORITHMS } from '@/lib/algorithms';
-import type { Algorithm, AlgorithmTopic, Language } from '@/lib/types';
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { getAlgorithmData } from '@/lib/algorithms';
+import type { Algorithm, AlgorithmTopic, Language, Step } from '@/lib/types';
 import { CodeDisplay } from '@/components/code-display';
 import { ControlPanel } from '@/components/control-panel';
 import { AlgoVisualizerContainer } from '@/components/algo-visualizer-container';
 import { Logo } from '@/components/logo';
 
-const TOPICS = Array.from(new Set(Object.values(ALGORITHMS).map(a => a.topic)));
+const ALGORITHM_NAMES = [
+  'Bubble Sort',
+  'Insertion Sort',
+  'Linear Search',
+  'Binary Search',
+  'Reverse Linked List'
+];
+const TOPICS: AlgorithmTopic[] = ['Sorting', 'Searching', 'Linked Lists'];
+
 
 export default function Home() {
+  const { toast } = useToast();
   const [selectedTopic, setSelectedTopic] = useState<AlgorithmTopic>(TOPICS[0]);
-  const [selectedAlgorithm, setSelectedAlgorithm] = useState<string>(Object.values(ALGORITHMS).find(a => a.topic === TOPICS[0])?.name || '');
+  
+  const algorithmsForTopic = useMemo(() => {
+    return ALGORITHM_NAMES.filter(name => getAlgorithmData(name)?.topic === selectedTopic);
+  }, [selectedTopic]);
+
+  const [selectedAlgorithm, setSelectedAlgorithm] = useState<string>(algorithmsForTopic[0] || '');
   const [selectedLanguage, setSelectedLanguage] = useState<Language>("javascript");
   
   const [currentStep, setCurrentStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isClient, setIsClient] = useState(false);
+  const [customInput, setCustomInput] = useState('8, 3, 5, 1, 9');
+  
+  const [algorithmData, setAlgorithmData] = useState<Algorithm | undefined>(() => getAlgorithmData(selectedAlgorithm, [8, 3, 5, 1, 9]));
 
   useEffect(() => {
     setIsClient(true);
   }, []);
 
-  const algorithmData = useMemo(() => {
-    return Object.values(ALGORITHMS).find(a => a.name === selectedAlgorithm) as Algorithm | undefined;
-  }, [selectedAlgorithm]);
+  const handleApplyCustomInput = useCallback(() => {
+    const parsedArray = customInput
+      .split(',')
+      .map(s => parseInt(s.trim(), 10))
+      .filter(n => !isNaN(n));
 
-  const algorithmsForTopic = useMemo(() => {
-    return Object.values(ALGORITHMS).filter(a => a.topic === selectedTopic);
-  }, [selectedTopic]);
+    if (parsedArray.length < 2) {
+      toast({
+        title: "Invalid Input",
+        description: "Please enter at least two comma-separated numbers.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // For sorting, binary search requires a sorted array
+    if (selectedAlgorithm === 'Binary Search') {
+      parsedArray.sort((a, b) => a - b);
+      setCustomInput(parsedArray.join(', '));
+       toast({
+        title: "Input Sorted",
+        description: "Binary Search requires a sorted array. Your input has been sorted.",
+      });
+    }
+
+
+    const newAlgoData = getAlgorithmData(selectedAlgorithm, parsedArray);
+    setAlgorithmData(newAlgoData);
+    setCurrentStep(0);
+    setIsPlaying(false);
+  }, [customInput, selectedAlgorithm, toast]);
+
+  useEffect(() => {
+    // Re-apply custom input when algorithm changes, if it's a sorting/searching one
+    if (algorithmData?.topic === 'Sorting' || algorithmData?.topic === 'Searching') {
+      handleApplyCustomInput();
+    }
+  }, [selectedAlgorithm, algorithmData?.topic, handleApplyCustomInput]);
 
   const handleTopicChange = (topic: AlgorithmTopic) => {
     setSelectedTopic(topic);
-    const firstAlgoOfTopic = Object.values(ALGORITHMS).find(a => a.topic === topic)?.name || '';
+    const firstAlgoOfTopic = ALGORITHM_NAMES.find(name => getAlgorithmData(name)?.topic === topic) || '';
     setSelectedAlgorithm(firstAlgoOfTopic);
     setCurrentStep(0);
     setIsPlaying(false);
@@ -43,6 +94,8 @@ export default function Home() {
 
   const handleAlgorithmChange = (algoName: string) => {
     setSelectedAlgorithm(algoName);
+    const newAlgoData = getAlgorithmData(algoName, customInput.split(',').map(s => parseInt(s.trim(), 10)));
+    setAlgorithmData(newAlgoData);
     setCurrentStep(0);
     setIsPlaying(false);
   }
@@ -107,7 +160,7 @@ export default function Home() {
 
         <Card className="mb-8 shadow-lg">
           <CardContent className="p-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
                 <label className="text-sm font-medium mb-2 block">Topic</label>
                 <Select onValueChange={(value: AlgorithmTopic) => handleTopicChange(value)} value={selectedTopic}>
@@ -128,8 +181,8 @@ export default function Home() {
                     <SelectValue placeholder="Select an algorithm" />
                   </SelectTrigger>
                   <SelectContent>
-                    {algorithmsForTopic.map(algo => (
-                      <SelectItem key={algo.name} value={algo.name}>{algo.name}</SelectItem>
+                    {algorithmsForTopic.map(name => (
+                      <SelectItem key={name} value={name}>{name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -148,6 +201,19 @@ export default function Home() {
                 </Select>
               </div>
             </div>
+            {algorithmData?.topic !== 'Linked Lists' && (
+              <div className="mt-4">
+                 <label className="text-sm font-medium mb-2 block">Custom Input (comma-separated numbers)</label>
+                 <div className="flex gap-2">
+                    <Input 
+                      value={customInput}
+                      onChange={(e) => setCustomInput(e.target.value)}
+                      placeholder="e.g., 5, 2, 8, 1, 9"
+                    />
+                    <Button onClick={handleApplyCustomInput}>Apply</Button>
+                 </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -181,6 +247,7 @@ export default function Home() {
               </CardHeader>
               <CardContent className="flex items-center justify-center min-h-[300px]">
                 <AlgoVisualizerContainer
+                  key={selectedAlgorithm + customInput} // Re-mount component on change
                   algorithm={algorithmData}
                   stepData={stepData}
                 />
