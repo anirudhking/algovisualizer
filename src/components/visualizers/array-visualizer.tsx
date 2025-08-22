@@ -31,8 +31,8 @@ export function ArrayVisualizer({ stepData }: ArrayVisualizerProps) {
           <motion.div layout className="flex gap-2">
           {arrayState.map((value, index) => (
             <motion.div
-              key={value} // Using value as key helps framer-motion track elements
-              layoutId={value.toString()} // Animate position changes
+              key={`${value}-${index}`} // Use value and index for a unique key
+              layoutId={value.toString()} // Animate position changes based on value
               initial={{ opacity: 0, y: -20, scale: 0.8 }}
               animate={{ 
                 opacity: 1, 
