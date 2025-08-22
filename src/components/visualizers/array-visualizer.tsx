@@ -1,6 +1,5 @@
 import type { Step } from '@/lib/types';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useEffect, useState } from 'react';
 
 interface ArrayVisualizerProps {
   stepData: Step;
@@ -15,45 +14,16 @@ const getHighlightClasses = (index: number, highlights: Step['highlights']) => {
   return 'bg-secondary border-border';
 };
 
-const AnimatedText = ({ text }: { text: string }) => {
-  const [displayedText, setDisplayedText] = useState('');
-
-  useEffect(() => {
-    setDisplayedText('');
-    let i = 0;
-    const interval = setInterval(() => {
-      setDisplayedText(prev => prev + text[i]);
-      i++;
-      if (i >= text.length) {
-        clearInterval(interval);
-      }
-    }, 50);
-    return () => clearInterval(interval);
-  }, [text]);
-
-  return <AnimatePresence>
-    <motion.h3 
-        key={text}
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="text-2xl font-bold text-center mb-6 h-8"
-    >
-        {displayedText}
-    </motion.h3>
-  </AnimatePresence>;
-};
-
 export function ArrayVisualizer({ stepData }: ArrayVisualizerProps) {
-  const { arrayState, highlights, description } = stepData;
+  const { arrayState, highlights } = stepData;
 
   if (!arrayState) {
     return <div>No array data available for this step.</div>;
   }
   
   return (
-    <div className="w-full h-64 flex flex-col justify-center items-center pt-10">
-      <AnimatedText text={description} />
-      <div className="flex justify-center items-start">
+    <div className="w-full h-full flex flex-col justify-center items-center">
+      <div className="flex justify-center items-start min-h-[120px]">
         <AnimatePresence>
           <motion.div layout className="flex gap-2">
           {arrayState.map((value, index) => (

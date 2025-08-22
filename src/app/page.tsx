@@ -82,7 +82,7 @@ export default function Home() {
     if (isPlaying && currentStep < totalSteps - 1) {
       timer = setTimeout(() => {
         handleNext();
-      }, 700);
+      }, 1200);
     } else if (isPlaying && currentStep === totalSteps - 1) {
       setIsPlaying(false);
     }
