@@ -19,7 +19,7 @@ const Pointer: React.FC<PointerProps> = ({ name, targetIndex, nodePositions, yOf
   if (targetIndex === null || targetIndex === undefined || !nodePositions[targetIndex]) {
     // Render pointer for 'null' target
     if (name === 'prev' && targetIndex === null) {
-      return (
+       return (
          <motion.div
           layoutId={`pointer-${name}`}
           initial={{ opacity: 0 }}
@@ -121,7 +121,7 @@ export function LinkedListVisualizer({ stepData }: LinkedListVisualizerProps) {
                     key={`arrow-${node.value}`}
                     layout
                     initial={{ opacity: 0 }}
-                    animate={{ opacity: 1,  rotate: listState[node.next]?.value < node.value ? 180 : 0}}
+                    animate={{ opacity: 1,  rotate: highlights.prev === index ? 180 : 0}}
                     exit={{ opacity: 0 }}
                     transition={{ delay: 0.3, type: 'spring' }}
                     className="text-muted-foreground mx-3 flex items-center"
