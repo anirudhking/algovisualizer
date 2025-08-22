@@ -178,7 +178,6 @@ export default function Home() {
             <Card className="shadow-lg">
               <CardHeader>
                 <CardTitle>Visualization</CardTitle>
-                <CardDescription className="min-h-[40px]">{stepData.description}</CardDescription>
               </CardHeader>
               <CardContent className="flex items-center justify-center min-h-[300px]">
                 <AlgoVisualizerContainer

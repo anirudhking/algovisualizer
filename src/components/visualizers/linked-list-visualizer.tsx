@@ -15,43 +15,48 @@ const getHighlightClasses = (index: number, highlights: Step['highlights']) => {
 };
 
 export function LinkedListVisualizer({ stepData }: LinkedListVisualizerProps) {
-  const { listState, highlights } = stepData;
+  const { listState, highlights, description } = stepData;
 
   if (!listState) {
     return <div>No list data for this step.</div>;
   }
 
   return (
-    <div className="w-full flex items-center justify-center flex-wrap gap-x-12 gap-y-4 p-4">
-      <AnimatePresence>
-        {listState.map((node, index) => (
-          <motion.div
-            key={index}
-            layout
-            initial={{ opacity: 0, scale: 0.5 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-            className="flex items-center"
-          >
-            <div
-              className={`w-16 h-16 bg-card border-2 rounded-md flex items-center justify-center font-bold text-lg transition-all duration-300 ${getHighlightClasses(index, highlights)}`}
+    <div className="w-full h-full flex flex-col justify-center items-center">
+      <p className="text-center font-bold mb-4 min-h-[40px] px-4 text-lg">
+        {description}
+      </p>
+      <div className="w-full flex items-center justify-center flex-wrap gap-x-12 gap-y-4 p-4">
+        <AnimatePresence>
+          {listState.map((node, index) => (
+            <motion.div
+              key={index}
+              layout
+              initial={{ opacity: 0, scale: 0.5 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+              className="flex items-center"
             >
-              {node.value}
-            </div>
-            {node.next !== null && (
-              <motion.div
-                layout
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.2 }}
-                className="text-muted-foreground mx-2"
+              <div
+                className={`w-16 h-16 bg-card border-2 rounded-md flex items-center justify-center font-bold text-lg transition-all duration-300 ${getHighlightClasses(index, highlights)}`}
               >
-                <ArrowRight size={32} />
-              </motion.div>
-            )}
-          </motion.div>
-        ))}
-      </AnimatePresence>
+                {node.value}
+              </div>
+              {node.next !== null && (
+                <motion.div
+                  layout
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.2 }}
+                  className="text-muted-foreground mx-2"
+                >
+                  <ArrowRight size={32} />
+                </motion.div>
+              )}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

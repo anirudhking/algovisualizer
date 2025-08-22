@@ -15,7 +15,7 @@ const getHighlightClasses = (index: number, highlights: Step['highlights']) => {
 };
 
 export function ArrayVisualizer({ stepData }: ArrayVisualizerProps) {
-  const { arrayState, highlights } = stepData;
+  const { arrayState, highlights, description } = stepData;
 
   if (!arrayState) {
     return <div>No array data available for this step.</div>;
@@ -23,6 +23,9 @@ export function ArrayVisualizer({ stepData }: ArrayVisualizerProps) {
   
   return (
     <div className="w-full h-full flex flex-col justify-center items-center">
+       <p className="text-center font-bold mb-4 min-h-[40px] px-4 text-lg">
+        {description}
+      </p>
       <div className="flex justify-center items-start min-h-[120px]">
         <AnimatePresence>
           <motion.div layout className="flex gap-2">
