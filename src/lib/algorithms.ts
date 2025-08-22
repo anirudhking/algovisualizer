@@ -212,7 +212,7 @@ export const ALGORITHMS: Algorithms = {
 }`
     },
     steps: (() => {
-      const list = [
+      const initialList = [
         { value: 'A', next: 1 },
         { value: 'B', next: 2 },
         { value: 'C', next: 3 },
@@ -220,33 +220,77 @@ export const ALGORITHMS: Algorithms = {
       ];
       
       const steps = [];
-      let listState = JSON.parse(JSON.stringify(list));
-      let prev = null;
-      let current = 0;
-      let next = null;
+      let listState = JSON.parse(JSON.stringify(initialList));
+      let prevIdx = null;
+      let currentIdx = 0;
+      let nextIdx = null;
 
-      steps.push({ line: 1, description: 'Initial state of the linked list.', listState, highlights: { head: 0 } });
-      steps.push({ line: 2, description: 'Initialize `prev` to null.', listState, highlights: { head: 0 } });
-      steps.push({ line: 3, description: 'Initialize `current` to `head`.', listState, highlights: { current: 0, head: 0 } });
+      // Initial state
+      steps.push({ 
+        line: 1, 
+        description: 'Initial state of the linked list.', 
+        listState: JSON.parse(JSON.stringify(listState)), 
+        highlights: { head: 0, prev: prevIdx, current: currentIdx, next: nextIdx } 
+      });
       
-      while (current !== null) {
-        steps.push({ line: 5, description: `Start of while loop. \`current\` is not null.`, listState, highlights: { current } });
+      // Setup pointers
+      steps.push({ line: 2, description: 'Initialize `prev` to null.', listState: JSON.parse(JSON.stringify(listState)), highlights: { head: 0, prev: null } });
+      steps.push({ line: 3, description: 'Initialize `current` to `head`.', listState: JSON.parse(JSON.stringify(listState)), highlights: { head: 0, prev: null, current: 0 } });
+      
+      while (currentIdx !== null) {
+        steps.push({ 
+          line: 5, 
+          description: `Start of while loop. \`current\` is not null.`, 
+          listState: JSON.parse(JSON.stringify(listState)), 
+          highlights: { head: listState.findIndex(n => n.value === initialList[prevIdx as any]?.value) ?? 0, current: currentIdx, prev: prevIdx } 
+        });
         
-        next = listState[current].next;
-        steps.push({ line: 6, description: 'Store the `next` node.', listState, highlights: { current, next } });
+        nextIdx = listState[currentIdx].next;
+        steps.push({ 
+          line: 6, 
+          description: 'Store the `next` node.', 
+          listState: JSON.parse(JSON.stringify(listState)), 
+          highlights: { current: currentIdx, prev: prevIdx, next: nextIdx } 
+        });
 
-        listState[current].next = prev;
-        steps.push({ line: 7, description: 'Reverse the pointer of the `current` node to `prev`.', listState, highlights: { current, prev } });
+        listState[currentIdx].next = prevIdx;
+        steps.push({ 
+          line: 7, 
+          description: 'Reverse the pointer of the `current` node to `prev`.', 
+          listState: JSON.parse(JSON.stringify(listState)), 
+          highlights: { current: currentIdx, prev: prevIdx, next: nextIdx } 
+        });
 
-        prev = current;
-        steps.push({ line: 8, description: 'Move `prev` to `current`.', listState, highlights: { prev, current } });
+        prevIdx = currentIdx;
+        steps.push({ 
+          line: 8, 
+          description: 'Move `prev` to `current`.', 
+          listState: JSON.parse(JSON.stringify(listState)), 
+          highlights: { current: currentIdx, prev: prevIdx, next: nextIdx } 
+        });
 
-        current = next;
-        steps.push({ line: 9, description: 'Move `current` to the stored `next` node.', listState, highlights: { prev, current } });
+        currentIdx = nextIdx;
+        steps.push({ 
+          line: 9, 
+          description: 'Move `current` to the stored `next` node.', 
+          listState: JSON.parse(JSON.stringify(listState)), 
+          highlights: { prev: prevIdx, current: currentIdx, next: (currentIdx !== null ? listState[currentIdx].next : null) } 
+        });
       }
 
-      steps.push({ line: 5, description: '`current` is now null, loop terminates.', listState, highlights: { prev } });
-      steps.push({ line: 11, description: 'Return `prev`, which is the new head of the reversed list.', listState, highlights: { head: prev } });
+      steps.push({ 
+        line: 5, 
+        description: '`current` is now null, loop terminates.', 
+        listState: JSON.parse(JSON.stringify(listState)), 
+        highlights: { head: prevIdx, prev: prevIdx, current: null } 
+      });
+      
+      steps.push({ 
+        line: 11, 
+        description: 'Return `prev`, which is the new head of the reversed list.', 
+        listState: JSON.parse(JSON.stringify(listState)), 
+        highlights: { head: prevIdx } 
+      });
 
       return steps;
     })(),
